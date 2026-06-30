@@ -1,7 +1,7 @@
 <template>
   <main class="page">
     <header class="header">
-      <h1>Weather App - Módulo 7</h1>
+      <h1>Weather App - Módulo 8</h1>
 
       <nav class="menu">
   <router-link to="/">🏠 Inicio</router-link>

@@ -1,82 +1,98 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 const busqueda = ref('')
 const unidad = ref('C')
 const lugarSeleccionado = ref(null)
+const cargando = ref(false)
+const error = ref('')
 
 const lugares = ref([
   {
     id: 1,
     nombre: 'Coyhaique',
-    temperatura: 8,
-    estado: 'Parcialmente nublado',
+    latitud: -45.5712,
+    longitud: -72.0685,
+    temperatura: null,
+    estado: 'Cargando...',
     icono: '🌤️',
-    pronostico: [
-      { dia: 'Lunes', min: 3, max: 8, estado: 'Lluvioso' },
-      { dia: 'Martes', min: 4, max: 9, estado: 'Parcialmente nublado' },
-      { dia: 'Miércoles', min: 2, max: 7, estado: 'Lluvioso' },
-      { dia: 'Jueves', min: 1, max: 6, estado: 'Nublado' },
-      { dia: 'Viernes', min: 0, max: 5, estado: 'Lluvioso' }
-    ]
+    pronostico: []
   },
   {
     id: 2,
     nombre: 'Puerto Aysén',
-    temperatura: 6,
-    estado: 'Lluvioso',
+    latitud: -45.4000,
+    longitud: -72.7000,
+    temperatura: null,
+    estado: 'Cargando...',
     icono: '🌧️',
-    pronostico: [
-      { dia: 'Lunes', min: 4, max: 7, estado: 'Lluvioso' },
-      { dia: 'Martes', min: 5, max: 8, estado: 'Lluvioso' },
-      { dia: 'Miércoles', min: 4, max: 9, estado: 'Nublado' },
-      { dia: 'Jueves', min: 3, max: 7, estado: 'Lluvioso' },
-      { dia: 'Viernes', min: 2, max: 6, estado: 'Lluvioso' }
-    ]
+    pronostico: []
   },
   {
     id: 3,
     nombre: 'Chile Chico',
-    temperatura: 10,
-    estado: 'Soleado',
+    latitud: -46.5410,
+    longitud: -71.7220,
+    temperatura: null,
+    estado: 'Cargando...',
     icono: '☀️',
-    pronostico: [
-      { dia: 'Lunes', min: 6, max: 12, estado: 'Soleado' },
-      { dia: 'Martes', min: 5, max: 11, estado: 'Soleado' },
-      { dia: 'Miércoles', min: 4, max: 10, estado: 'Parcialmente nublado' },
-      { dia: 'Jueves', min: 3, max: 9, estado: 'Nublado' },
-      { dia: 'Viernes', min: 5, max: 12, estado: 'Soleado' }
-    ]
+    pronostico: []
   },
   {
     id: 4,
     nombre: 'Cochrane',
-    temperatura: 5,
-    estado: 'Nublado',
+    latitud: -47.2530,
+    longitud: -72.5730,
+    temperatura: null,
+    estado: 'Cargando...',
     icono: '🌥️',
-    pronostico: [
-      { dia: 'Lunes', min: 1, max: 6, estado: 'Nublado' },
-      { dia: 'Martes', min: 2, max: 7, estado: 'Lluvioso' },
-      { dia: 'Miércoles', min: 0, max: 5, estado: 'Nublado' },
-      { dia: 'Jueves', min: -1, max: 4, estado: 'Frío' },
-      { dia: 'Viernes', min: 1, max: 6, estado: 'Parcialmente nublado' }
-    ]
+    pronostico: []
   },
   {
     id: 5,
     nombre: 'Puerto Cisnes',
-    temperatura: 7,
-    estado: 'Lluvia ligera',
+    latitud: -44.7470,
+    longitud: -72.6960,
+    temperatura: null,
+    estado: 'Cargando...',
     icono: '🌧️',
-    pronostico: [
-      { dia: 'Lunes', min: 4, max: 8, estado: 'Lluvioso' },
-      { dia: 'Martes', min: 5, max: 9, estado: 'Lluvia ligera' },
-      { dia: 'Miércoles', min: 5, max: 9, estado: 'Nublado' },
-      { dia: 'Jueves', min: 3, max: 7, estado: 'Lluvioso' },
-      { dia: 'Viernes', min: 4, max: 8, estado: 'Lluvioso' }
-    ]
+    pronostico: []
   }
 ])
+
+const codigosClima = {
+  0: { estado: 'Despejado', icono: '☀️' },
+  1: { estado: 'Mayormente despejado', icono: '🌤️' },
+  2: { estado: 'Parcialmente nublado', icono: '⛅' },
+  3: { estado: 'Nublado', icono: '☁️' },
+  45: { estado: 'Niebla', icono: '🌫️' },
+  48: { estado: 'Niebla con escarcha', icono: '🌫️' },
+  51: { estado: 'Llovizna ligera', icono: '🌦️' },
+  53: { estado: 'Llovizna moderada', icono: '🌦️' },
+  55: { estado: 'Llovizna intensa', icono: '🌧️' },
+  61: { estado: 'Lluvia ligera', icono: '🌧️' },
+  63: { estado: 'Lluvia moderada', icono: '🌧️' },
+  65: { estado: 'Lluvia intensa', icono: '🌧️' },
+  71: { estado: 'Nieve ligera', icono: '🌨️' },
+  73: { estado: 'Nieve moderada', icono: '🌨️' },
+  75: { estado: 'Nieve intensa', icono: '❄️' },
+  80: { estado: 'Chubascos ligeros', icono: '🌦️' },
+  81: { estado: 'Chubascos moderados', icono: '🌧️' },
+  82: { estado: 'Chubascos fuertes', icono: '⛈️' },
+  95: { estado: 'Tormenta', icono: '⛈️' },
+  96: { estado: 'Tormenta con granizo', icono: '⛈️' },
+  99: { estado: 'Tormenta fuerte', icono: '⛈️' }
+}
+
+const diasSemana = [
+  'Domingo',
+  'Lunes',
+  'Martes',
+  'Miércoles',
+  'Jueves',
+  'Viernes',
+  'Sábado'
+]
 
 const lugaresFiltrados = computed(() => {
   return lugares.value.filter((lugar) =>
@@ -85,13 +101,14 @@ const lugaresFiltrados = computed(() => {
 })
 
 const estadisticas = computed(() => {
-  if (!lugarSeleccionado.value) {
+  if (!lugarSeleccionado.value || lugarSeleccionado.value.pronostico.length === 0) {
     return null
   }
 
   const pronostico = lugarSeleccionado.value.pronostico
   const minimas = pronostico.map((dia) => dia.min)
   const maximas = pronostico.map((dia) => dia.max)
+
   const promedio =
     pronostico.reduce((suma, dia) => suma + (dia.min + dia.max) / 2, 0) /
     pronostico.length
@@ -100,8 +117,13 @@ const estadisticas = computed(() => {
     minima: Math.min(...minimas),
     maxima: Math.max(...maximas),
     promedio: promedio.toFixed(1),
-    diasLluviosos: pronostico.filter((dia) => dia.estado.includes('Lluv')).length,
-    diasSoleados: pronostico.filter((dia) => dia.estado === 'Soleado').length
+    diasLluviosos: pronostico.filter((dia) =>
+      dia.estado.toLowerCase().includes('lluv') ||
+      dia.estado.toLowerCase().includes('chubasco')
+    ).length,
+    diasSoleados: pronostico.filter((dia) =>
+      dia.estado.toLowerCase().includes('despejado')
+    ).length
   }
 })
 
@@ -118,12 +140,72 @@ const alerta = computed(() => {
     return '🌧️ Semana lluviosa: se esperan varios días de lluvia.'
   }
 
-  if (estadisticas.value.promedio > 10) {
-    return '☀️ Alerta de calor: el promedio semanal supera los 10°C.'
+  if (Number(estadisticas.value.promedio) > 20) {
+    return '☀️ Alerta de calor: el promedio semanal supera los 20°C.'
   }
 
   return '✅ No hay alertas importantes para esta semana.'
 })
+
+async function cargarClima() {
+  cargando.value = true
+  error.value = ''
+
+  try {
+    const resultados = await Promise.all(
+      lugares.value.map(async (lugar) => {
+        const url =
+          `https://api.open-meteo.com/v1/forecast?latitude=${lugar.latitud}` +
+          `&longitude=${lugar.longitud}` +
+          `&current=temperature_2m,weather_code` +
+          `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+          `&timezone=auto`
+
+        const respuesta = await fetch(url)
+
+        if (!respuesta.ok) {
+          throw new Error('No se pudo obtener la información del clima.')
+        }
+
+        const data = await respuesta.json()
+
+        const climaActual =
+          codigosClima[data.current.weather_code] ||
+          { estado: 'Sin información', icono: '🌡️' }
+
+        const pronostico = data.daily.time.map((fecha, index) => {
+          const codigo = data.daily.weather_code[index]
+          const climaDia =
+            codigosClima[codigo] ||
+            { estado: 'Sin información', icono: '🌡️' }
+
+          const diaFecha = new Date(fecha + 'T00:00:00')
+
+          return {
+            dia: diasSemana[diaFecha.getDay()],
+            min: Math.round(data.daily.temperature_2m_min[index]),
+            max: Math.round(data.daily.temperature_2m_max[index]),
+            estado: climaDia.estado
+          }
+        })
+
+        return {
+          ...lugar,
+          temperatura: Math.round(data.current.temperature_2m),
+          estado: climaActual.estado,
+          icono: climaActual.icono,
+          pronostico
+        }
+      })
+    )
+
+    lugares.value = resultados
+  } catch (e) {
+    error.value = 'No se pudo cargar la información del clima desde la API.'
+  } finally {
+    cargando.value = false
+  }
+}
 
 function seleccionarLugar(lugar) {
   lugarSeleccionado.value = lugar
@@ -134,19 +216,29 @@ function volverInicio() {
 }
 
 function temperaturaConvertida(valor) {
+  if (valor === null || valor === undefined) {
+    return '--'
+  }
+
   if (unidad.value === 'F') {
     return Math.round((valor * 9) / 5 + 32)
   }
 
   return valor
 }
+
+onMounted(() => {
+  cargarClima()
+})
 </script>
 
 <template>
   <div class="contenedor">
     <header class="hero">
       <h1>App de Clima Región de Aysén</h1>
-      
+      <p class="subtitulo">
+        Datos obtenidos desde una API real de clima.
+      </p>
     </header>
 
     <main>
@@ -155,6 +247,14 @@ function temperaturaConvertida(valor) {
 
         <p>
           Consulta el clima actual de distintas localidades de la Región de Aysén.
+        </p>
+
+        <p v-if="cargando" class="mensaje">
+          Cargando información desde la API...
+        </p>
+
+        <p v-if="error" class="error">
+          {{ error }}
         </p>
 
         <div class="formulario">
@@ -189,7 +289,10 @@ function temperaturaConvertida(valor) {
             </p>
             <p>Estado: {{ lugar.estado }}</p>
 
-            <button @click="seleccionarLugar(lugar)">
+            <button
+              :disabled="lugar.pronostico.length === 0"
+              @click="seleccionarLugar(lugar)"
+            >
               Ver detalle
             </button>
           </article>
@@ -238,7 +341,7 @@ function temperaturaConvertida(valor) {
           </article>
         </div>
 
-        <div class="detalle">
+        <div v-if="estadisticas" class="detalle">
           <h3>Estadísticas de la semana</h3>
 
           <p>
@@ -257,7 +360,7 @@ function temperaturaConvertida(valor) {
           </p>
 
           <p>Días lluviosos: {{ estadisticas.diasLluviosos }}</p>
-          <p>Días soleados: {{ estadisticas.diasSoleados }}</p>
+          <p>Días despejados: {{ estadisticas.diasSoleados }}</p>
         </div>
 
         <div class="alerta">
@@ -354,6 +457,11 @@ button:hover {
   background-color: #256f46;
 }
 
+button:disabled {
+  background-color: #9ab8a7;
+  cursor: not-allowed;
+}
+
 .volver {
   margin-bottom: 20px;
 }
@@ -364,5 +472,15 @@ button:hover {
   padding: 18px;
   border-radius: 12px;
   background-color: #f4f8fb;
+}
+
+.mensaje {
+  color: #1976d2;
+  font-weight: bold;
+}
+
+.error {
+  color: #c0392b;
+  font-weight: bold;
 }
 </style>
